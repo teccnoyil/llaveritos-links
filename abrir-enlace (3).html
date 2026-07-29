@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Abriendo…</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+:root{ --acc:#7c6fcd; --acc2:#9d8fff; }
+*{box-sizing:border-box;margin:0;padding:0}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f0f1a;color:#f0f0f8;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem}
+.card{max-width:360px;width:100%;text-align:center}
+.plat{display:flex;align-items:center;justify-content:center;gap:8px;font-size:1.05rem;font-weight:700;margin-bottom:.5rem}
+.plat i{font-size:1.4rem;color:var(--acc2)}
+.status{font-size:.8rem;color:#9090b8;margin-bottom:1.6rem;line-height:1.5}
+.spinner{width:22px;height:22px;border:3px solid rgba(255,255,255,0.12);border-top-color:var(--acc2);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 1rem}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,var(--acc),var(--acc2));border:none;border-radius:11px;padding:.9rem 1.3rem;font-size:.92rem;font-weight:700;color:#fff;cursor:pointer;text-decoration:none;font-family:inherit;width:100%;margin-bottom:.6rem;box-shadow:0 6px 22px rgba(124,111,205,0.35)}
+.btn-sec{display:flex;align-items:center;justify-content:center;gap:7px;background:none;border:1px solid rgba(255,255,255,0.14);border-radius:10px;padding:.65rem 1.2rem;font-size:.78rem;font-weight:600;color:#9090b8;cursor:pointer;text-decoration:none;font-family:inherit;width:100%}
+.foot{margin-top:2rem;font-size:.68rem;color:#3a3a55}
+.err{font-size:.8rem;color:#e88;line-height:1.6;max-width:320px;margin:0 auto}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <div class="spinner" id="spinner"></div>
+  <div class="plat" id="plat"><i class="ti ti-music" id="platicon"></i><span id="platname">Abriendo enlace…</span></div>
+  <div class="status" id="status">Un momento…</div>
+  <a class="btn hide" id="app-btn" href="#"><i class="ti ti-device-mobile"></i><span id="app-btn-txt">Abrir en la app</span></a>
+  <a class="btn-sec hide" id="web-btn" href="#"><i class="ti ti-world"></i> Abrir en el navegador</a>
+</div>
+<div class="foot">Llaveritos y Cositas Xd</div>
+
+<script>
+/* ════ Página de enlace inteligente ════
+   Uso: abrir-enlace.html?url=<link codificado del álbum/canción>
+   Detecta la plataforma (Spotify, YouTube, YouTube Music, Apple Music,
+   Deezer) y arma el link con su esquema propio (spotify:, vnd.youtube:,
+   etc). Los navegadores modernos NO dejan que una página abra apps
+   automáticamente sin que la persona toque algo primero (medida de
+   seguridad anti-abuso) — por eso el botón "Abrir en la app" se muestra
+   grande y de inmediato: al tocarlo SÍ cuenta como una acción real de la
+   persona y el navegador entonces sí deja abrir la app sin problema. */
+
+function getTargetUrl() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('url') || params.get('u') || '';
+}
+
+function buildAppLink(webUrl) {
+  let u;
+  try { u = new URL(webUrl); } catch(e) { return null; }
+  const host = u.hostname.replace(/^www\./, '').replace(/^m\./, '');
+  const path = u.pathname;
+
+  // Spotify — open.spotify.com/[intl-xx/]album|track|playlist|artist|episode|show/ID
+  if (host === 'open.spotify.com') {
+    const m = path.match(/\/(album|track|playlist|artist|episode|show)\/([a-zA-Z0-9]+)/);
+    if (m) return { app: `spotify:${m[1]}:${m[2]}`, name: 'Spotify', icon: 'ti-brand-spotify' };
+  }
+  // YouTube Music
+  if (host === 'music.youtube.com') {
+    const v = u.searchParams.get('v');
+    if (v) return { app: `vnd.youtube.music://music.youtube.com/watch?v=${v}`, name: 'YouTube Music', icon: 'ti-brand-youtube' };
+    const list = u.searchParams.get('list');
+    if (list) return { app: `vnd.youtube.music://music.youtube.com/playlist?list=${list}`, name: 'YouTube Music', icon: 'ti-brand-youtube' };
+  }
+  // YouTube
+  if (host === 'youtube.com') {
+    const v = u.searchParams.get('v');
+    if (v) return { app: `vnd.youtube://${v}`, name: 'YouTube', icon: 'ti-brand-youtube' };
+    const list = u.searchParams.get('list');
+    if (list) return { app: `vnd.youtube://www.youtube.com/playlist?list=${list}`, name: 'YouTube', icon: 'ti-brand-youtube' };
+  }
+  if (host === 'youtu.be') {
+    const id = path.slice(1);
+    if (id) return { app: `vnd.youtube://${id}`, name: 'YouTube', icon: 'ti-brand-youtube' };
+  }
+  // Apple Music
+  if (host === 'music.apple.com') {
+    return { app: webUrl.replace(/^https?:\/\//, 'music://'), name: 'Apple Music', icon: 'ti-brand-apple' };
+  }
+  // Deezer
+  if (host === 'deezer.com') {
+    const m = path.match(/\/(?:[a-z]{2}\/)?(album|track|playlist|artist)\/(\d+)/);
+    if (m) return { app: `deezer://${m[1]}/${m[2]}`, name: 'Deezer', icon: 'ti-music' };
+  }
+  return null;
+}
+
+function showError() {
+  document.getElementById('spinner').classList.add('hide');
+  document.getElementById('platname').textContent = 'Enlace no válido';
+  document.getElementById('platicon').className = 'ti ti-alert-triangle';
+  document.getElementById('status').innerHTML =
+    '<span class="err">Esta página necesita un enlace en la URL, por ejemplo:<br>' +
+    '<code style="color:#c0c0d8">abrir-enlace.html?url=https://open.spotify.com/album/XXXX</code></span>';
+}
+
+(function main() {
+  const target = getTargetUrl();
+  if (!target) { showError(); return; }
+
+  let decoded;
+  try { decoded = decodeURIComponent(target); } catch(e) { decoded = target; }
+
+  const link = buildAppLink(decoded);
+
+  if (!link) {
+    // Plataforma no reconocida: no hay app que intentar, vamos directo al link web
+    document.getElementById('platname').textContent = 'Redirigiendo…';
+    window.location.href = decoded;
+    return;
+  }
+
+  document.getElementById('platicon').className = 'ti ' + link.icon;
+  document.getElementById('platname').textContent = link.name;
+  document.getElementById('status').textContent = 'Toca el botón para abrir';
+  document.getElementById('spinner').classList.add('hide');
+
+  const appBtn = document.getElementById('app-btn');
+  appBtn.href = link.app;
+  document.getElementById('app-btn-txt').textContent = 'Abrir en ' + link.name;
+  appBtn.classList.remove('hide');
+
+  const webBtn = document.getElementById('web-btn');
+  webBtn.href = decoded;
+  webBtn.classList.remove('hide');
+
+  // Intento silencioso de abrir la app sola (en algunos navegadores/versiones
+  // sí funciona sin toque, sobre todo si el escaneo del NFC cuenta como
+  // gesto). Si no funciona, ahí siguen los botones para tocar.
+  window.location.href = link.app;
+})();
+</script>
+</body>
+</html>
