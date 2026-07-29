@@ -12,22 +12,24 @@
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f0f1a;color:#f0f0f8;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem}
 .card{max-width:360px;width:100%;text-align:center}
-.logo{width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:flex;align-items:center;justify-content:center;margin:0 auto 1.2rem;font-size:1.8rem}
-.plat{display:flex;align-items:center;justify-content:center;gap:8px;font-size:1rem;font-weight:700;margin-bottom:.4rem}
-.plat i{font-size:1.3rem;color:var(--acc2)}
-.status{font-size:.82rem;color:#9090b8;margin-bottom:1.6rem;line-height:1.5;animation:pulse 1.6s ease-in-out infinite}
-.spinner{width:26px;height:26px;border:3px solid rgba(255,255,255,0.12);border-top-color:var(--acc2);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 1.4rem}
-.btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--acc),var(--acc2));border:none;border-radius:10px;padding:.75rem 1.3rem;font-size:.85rem;font-weight:700;color:#fff;cursor:pointer;text-decoration:none;font-family:inherit}
+.plat{display:flex;align-items:center;justify-content:center;gap:8px;font-size:1.05rem;font-weight:700;margin-bottom:.5rem}
+.plat i{font-size:1.4rem;color:var(--acc2)}
+.status{font-size:.8rem;color:#9090b8;margin-bottom:1.6rem;line-height:1.5}
+.spinner{width:22px;height:22px;border:3px solid rgba(255,255,255,0.12);border-top-color:var(--acc2);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 1rem}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,var(--acc),var(--acc2));border:none;border-radius:11px;padding:.9rem 1.3rem;font-size:.92rem;font-weight:700;color:#fff;cursor:pointer;text-decoration:none;font-family:inherit;width:100%;margin-bottom:.6rem;box-shadow:0 6px 22px rgba(124,111,205,0.35)}
+.btn-sec{display:flex;align-items:center;justify-content:center;gap:7px;background:none;border:1px solid rgba(255,255,255,0.14);border-radius:10px;padding:.65rem 1.2rem;font-size:.78rem;font-weight:600;color:#9090b8;cursor:pointer;text-decoration:none;font-family:inherit;width:100%}
 .foot{margin-top:2rem;font-size:.68rem;color:#3a3a55}
 .err{font-size:.8rem;color:#e88;line-height:1.6;max-width:320px;margin:0 auto}
+.hide{display:none!important}
 </style>
 </head>
 <body>
 <div class="card" id="card">
   <div class="spinner" id="spinner"></div>
   <div class="plat" id="plat"><i class="ti ti-music" id="platicon"></i><span id="platname">Abriendo enlace…</span></div>
-  <div class="status" id="status">Un momento, intentando abrir la app…</div>
-  <a class="btn" id="manual-btn" style="display:none" href="#"><i class="ti ti-external-link"></i> Abrir manualmente</a>
+  <div class="status" id="status">Un momento…</div>
+  <a class="btn hide" id="app-btn" href="#"><i class="ti ti-device-mobile"></i><span id="app-btn-txt">Abrir en la app</span></a>
+  <a class="btn-sec hide" id="web-btn" href="#"><i class="ti ti-world"></i> Abrir en el navegador</a>
 </div>
 <div class="foot">Llaveritos y Cositas Xd</div>
 
@@ -35,9 +37,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 /* ════ Página de enlace inteligente ════
    Uso: abrir-enlace.html?url=<link codificado del álbum/canción>
    Detecta la plataforma (Spotify, YouTube, YouTube Music, Apple Music,
-   Deezer) e intenta abrir la APP directamente vía su esquema propio; si
-   no logra abrirla en ~1.4s (o la plataforma no se reconoce), cae al
-   link web normal — igual que hace Linktree. */
+   Deezer) y arma el link con su esquema propio (spotify:, vnd.youtube:,
+   etc). Los navegadores modernos NO dejan que una página abra apps
+   automáticamente sin que la persona toque algo primero (medida de
+   seguridad anti-abuso) — por eso el botón "Abrir en la app" se muestra
+   grande y de inmediato: al tocarlo SÍ cuenta como una acción real de la
+   persona y el navegador entonces sí deja abrir la app sin problema. */
 
 function getTargetUrl() {
   const params = new URLSearchParams(window.location.search);
@@ -85,28 +90,13 @@ function buildAppLink(webUrl) {
   return null;
 }
 
-function setUI(name, icon) {
-  document.getElementById('platname').textContent = name ? `Abriendo en ${name}…` : 'Abriendo enlace…';
-  if (icon) document.getElementById('platicon').className = 'ti ' + icon;
-}
-
-function goManual(url) {
-  const btn = document.getElementById('manual-btn');
-  btn.href = url;
-  btn.style.display = 'inline-flex';
-  document.getElementById('spinner').style.display = 'none';
-  document.getElementById('status').textContent = '¿No se abrió solo? Toca el botón de abajo.';
-  document.getElementById('status').style.animation = 'none';
-}
-
 function showError() {
-  document.getElementById('spinner').style.display = 'none';
+  document.getElementById('spinner').classList.add('hide');
   document.getElementById('platname').textContent = 'Enlace no válido';
   document.getElementById('platicon').className = 'ti ti-alert-triangle';
   document.getElementById('status').innerHTML =
     '<span class="err">Esta página necesita un enlace en la URL, por ejemplo:<br>' +
     '<code style="color:#c0c0d8">abrir-enlace.html?url=https://open.spotify.com/album/XXXX</code></span>';
-  document.getElementById('status').style.animation = 'none';
 }
 
 (function main() {
@@ -120,31 +110,29 @@ function showError() {
 
   if (!link) {
     // Plataforma no reconocida: no hay app que intentar, vamos directo al link web
-    setUI(null, 'ti-external-link');
-    document.getElementById('status').textContent = 'Redirigiendo…';
-    setTimeout(() => { window.location.href = decoded; }, 300);
-    goManual(decoded);
+    document.getElementById('platname').textContent = 'Redirigiendo…';
+    window.location.href = decoded;
     return;
   }
 
-  setUI(link.name, link.icon);
-  goManual(decoded); // botón manual disponible desde ya, por si acaso
+  document.getElementById('platicon').className = 'ti ' + link.icon;
+  document.getElementById('platname').textContent = link.name;
+  document.getElementById('status').textContent = 'Toca el botón para abrir';
+  document.getElementById('spinner').classList.add('hide');
 
-  let appOpened = false;
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) appOpened = true;
-  });
-  window.addEventListener('pagehide', () => { appOpened = true; });
+  const appBtn = document.getElementById('app-btn');
+  appBtn.href = link.app;
+  document.getElementById('app-btn-txt').textContent = 'Abrir en ' + link.name;
+  appBtn.classList.remove('hide');
 
-  // Intenta abrir la app
+  const webBtn = document.getElementById('web-btn');
+  webBtn.href = decoded;
+  webBtn.classList.remove('hide');
+
+  // Intento silencioso de abrir la app sola (en algunos navegadores/versiones
+  // sí funciona sin toque, sobre todo si el escaneo del NFC cuenta como
+  // gesto). Si no funciona, ahí siguen los botones para tocar.
   window.location.href = link.app;
-
-  // Si en ~1.4s seguimos aquí (la app no abrió), cae al link web normal
-  setTimeout(() => {
-    if (!appOpened) {
-      window.location.href = decoded;
-    }
-  }, 1400);
 })();
 </script>
 </body>
