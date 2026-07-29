@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Escucha el álbum</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+:root{ --acc:#7c6fcd; --acc2:#9d8fff; }
+*{box-sizing:border-box;margin:0;padding:0}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f0f1a;color:#f0f0f8;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.6rem}
+.card{max-width:380px;width:100%;text-align:center}
+.cover{width:120px;height:120px;border-radius:16px;object-fit:cover;margin:0 auto 1rem;box-shadow:0 10px 30px rgba(0,0,0,0.4);display:none}
+.title{font-size:1.05rem;font-weight:700;margin-bottom:.2rem}
+.subtitle{font-size:.75rem;color:#7a7aa0;margin-bottom:1.6rem}
+.plist{display:flex;flex-direction:column;gap:.6rem}
+.pbtn{display:flex;align-items:center;gap:.7rem;background:#13131f;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:.85rem 1rem;text-decoration:none;color:#f0f0f8;font-size:.88rem;font-weight:600;transition:all .15s;text-align:left}
+.pbtn:active{transform:scale(.98);background:#1a1a2c}
+.pbtn i{font-size:1.35rem;flex-shrink:0}
+.pbtn .plabel{flex:1}
+.pbtn .pgo{color:#4a4a68;font-size:1rem}
+.ic-spotify{color:#1DB954}
+.ic-apple{color:#fa586a}
+.ic-ytmusic,.ic-youtube{color:#FF0000}
+.ic-amazon{color:#00A8E1}
+.ic-deezer{color:#a238ff}
+.ic-soundcloud{color:#ff7700}
+.empty-msg{font-size:.8rem;color:#e88;line-height:1.6;max-width:320px;margin:2rem auto 0}
+.foot{margin-top:2.2rem;font-size:.68rem;color:#3a3a55}
+</style>
+</head>
+<body>
+<div class="card">
+  <img class="cover" id="cover" alt="portada del álbum">
+  <div class="title" id="title">Escucha el álbum</div>
+  <div class="subtitle" id="subtitle">Elige tu plataforma</div>
+  <div class="plist" id="plist"></div>
+  <div id="empty-msg"></div>
+</div>
+<div class="foot">Llaveritos y Cositas Xd</div>
+
+<script>
+/* ════ Página tipo Linktree para álbumes ════
+   Uso: enlace-album.html?t=Nombre&img=URLportada
+        &sp=linkSpotify&am=linkAppleMusic&ytm=linkYTMusic
+        &yt=linkYouTube&az=linkAmazonMusic&dz=linkDeezer&sc=linkSoundCloud
+   Todos los parámetros son opcionales excepto que pongas al menos una
+   plataforma. Solo se muestran los botones de las plataformas que sí
+   mandaste link. Al tocar un botón, primero intenta abrir la APP de esa
+   plataforma (si se reconoce el esquema) y si no puede, cae al link web
+   normal — el toque directo del botón sí cuenta como acción de la
+   persona, así que el navegador SÍ deja abrir la app sin drama. */
+
+const PLATFORMS = [
+  { key:'sp',  label:'Spotify',       icon:'ti-brand-spotify',    cls:'ic-spotify',
+    appUri: webUrl => { try { const u=new URL(webUrl); const m=u.pathname.match(/\/(album|track|playlist|artist|episode|show)\/([a-zA-Z0-9]+)/); return m ? `spotify:${m[1]}:${m[2]}` : null; } catch(e){ return null; } } },
+  { key:'am',  label:'Apple Music',   icon:'ti-brand-apple',      cls:'ic-apple',
+    appUri: webUrl => webUrl.replace(/^https?:\/\//, 'music://') },
+  { key:'ytm', label:'YouTube Music', icon:'ti-brand-youtube',    cls:'ic-ytmusic',
+    appUri: webUrl => { try { const u=new URL(webUrl); const v=u.searchParams.get('v'); if(v) return `vnd.youtube.music://music.youtube.com/watch?v=${v}`; const list=u.searchParams.get('list'); if(list) return `vnd.youtube.music://music.youtube.com/playlist?list=${list}`; return null; } catch(e){ return null; } } },
+  { key:'yt',  label:'YouTube',       icon:'ti-brand-youtube',    cls:'ic-youtube',
+    appUri: webUrl => { try { const u=new URL(webUrl); const host=u.hostname.replace(/^www\./,''); if (host==='youtu.be') return `vnd.youtube://${u.pathname.slice(1)}`; const v=u.searchParams.get('v'); if(v) return `vnd.youtube://${v}`; const list=u.searchParams.get('list'); if(list) return `vnd.youtube://www.youtube.com/playlist?list=${list}`; return null; } catch(e){ return null; } } },
+  { key:'az',  label:'Amazon Music',  icon:'ti-brand-amazon',     cls:'ic-amazon',
+    appUri: () => null }, // Amazon Music no tiene esquema universal confiable: va directo al link web
+  { key:'dz',  label:'Deezer',        icon:'ti-music',            cls:'ic-deezer',
+    appUri: webUrl => { try { const u=new URL(webUrl); const m=u.pathname.match(/\/(?:[a-z]{2}\/)?(album|track|playlist|artist)\/(\d+)/); return m ? `deezer://${m[1]}/${m[2]}` : null; } catch(e){ return null; } } },
+  { key:'sc',  label:'SoundCloud',    icon:'ti-brand-soundcloud', cls:'ic-soundcloud',
+    appUri: () => null },
+];
+
+function handleTap(webUrl, appUri, ev) {
+  if (!appUri) return true; // deja que el navegador siga el href normal
+  ev.preventDefault();
+  let left = false;
+  const onHide = () => { left = true; };
+  document.addEventListener('visibilitychange', onHide);
+  window.location.href = appUri;
+  setTimeout(() => {
+    document.removeEventListener('visibilitychange', onHide);
+    if (!left) window.location.href = webUrl;
+  }, 1200);
+  return false;
+}
+
+(function main() {
+  const params = new URLSearchParams(window.location.search);
+
+  const title = params.get('t');
+  if (title) { document.getElementById('title').textContent = decodeURIComponent(title); }
+
+  const img = params.get('img');
+  if (img) {
+    const el = document.getElementById('cover');
+    el.src = img;
+    el.style.display = 'block';
+  }
+
+  const list = document.getElementById('plist');
+  let count = 0;
+
+  PLATFORMS.forEach(p => {
+    const raw = params.get(p.key);
+    if (!raw) return;
+    let webUrl;
+    try { webUrl = decodeURIComponent(raw); } catch(e) { webUrl = raw; }
+
+    let appUri = null;
+    try { appUri = p.appUri(webUrl); } catch(e) { appUri = null; }
+
+    const a = document.createElement('a');
+    a.className = 'pbtn';
+    a.href = webUrl;
+    a.innerHTML = `<i class="ti ${p.icon} ${p.cls}"></i><span class="plabel">${p.label}</span><i class="ti ti-chevron-right pgo"></i>`;
+    a.addEventListener('click', ev => handleTap(webUrl, appUri, ev));
+    list.appendChild(a);
+    count++;
+  });
+
+  if (!count) {
+    document.getElementById('subtitle').textContent = '';
+    document.getElementById('empty-msg').innerHTML =
+      'Esta página necesita al menos un link de plataforma, por ejemplo:<br>' +
+      '<code style="color:#c0c0d8">enlace-album.html?sp=https://open.spotify.com/album/XXXX&ytm=https://music.youtube.com/watch?v=XXXX</code>';
+  }
+})();
+</script>
+</body>
+</html>
